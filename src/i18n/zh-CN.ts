@@ -126,6 +126,19 @@ const zhCN = {
     associationSuccess:
       "文件关联已注册。若右键菜单未立即刷新，请重新打开资源管理器或重启一次。",
     associationFailed: "注册文件关联失败",
+    appIcon: "软件图标",
+    appIconHint:
+      "自由切换窗口与任务栏图标，同时自动同步更新 Windows 桌面 .md 文件的高清关联图标。",
+    appIconCustom: "自定义 PNG",
+    appIconApplied: "图标已更新（桌面 .md 文件图标同步刷新）",
+    appIconFailed: "切换图标失败",
+    iconPycharm: "黄绿几何",
+    iconRibbon: "流光丝带",
+    iconOrigami: "折纸书页",
+    iconPrism: "碳纤棱镜",
+    iconAurora: "极光书卷",
+    iconAmber: "琥珀钢笔",
+    iconSakura: "绯樱水晶",
     done: "完成",
   },
   // ---- 导出菜单与导出结果提示（useExport / App.vue 导出菜单）----

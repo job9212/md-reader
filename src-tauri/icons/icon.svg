@@ -1,12 +1,124 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- MD Reader 应用图标：WPS 风格的简洁镂空 M（透明背景 + 渐变描边） -->
+  <!-- MD Reader 应用图标：PyCharm 风格黄绿黑渐变圆角几何设计 -->
   <defs>
-    <linearGradient id="mdr" x1="196" y1="196" x2="828" y2="828" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2F6BFF"/>
-      <stop offset="1" stop-color="#12B8FF"/>
+    <!-- 外层圆角方形裁剪 -->
+    <clipPath id="outer-squircle">
+      <rect x="44" y="44" width="936" height="936" rx="220" ry="220" />
+    </clipPath>
+
+    <!-- 主底色：翡翠绿渐变 -->
+    <linearGradient id="bg-green" x1="60" y1="60" x2="960" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#21D789" />
+      <stop offset="52%" stop-color="#0EBE76" />
+      <stop offset="100%" stop-color="#056D49" />
+    </linearGradient>
+
+    <!-- 左上到右下的亮黄绿斜切光带（PyCharm 标志性黄绿撞色） -->
+    <linearGradient id="yellow-band" x1="120" y1="880" x2="880" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCF84A" />
+      <stop offset="48%" stop-color="#C8F53E" />
+      <stop offset="100%" stop-color="#21D789" stop-opacity="0.15" />
+    </linearGradient>
+
+    <!-- 右上角明黄高光块 -->
+    <linearGradient id="top-yellow" x1="520" y1="44" x2="980" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCF84A" />
+      <stop offset="65%" stop-color="#A6F042" />
+      <stop offset="100%" stop-color="#21D789" />
+    </linearGradient>
+
+    <!-- 右下深绿几何折面 -->
+    <linearGradient id="deep-facet" x1="520" y1="540" x2="980" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#098A5B" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#023A28" />
+    </linearGradient>
+
+    <!-- 中心纯黑质感圆角方块 -->
+    <linearGradient id="inner-black" x1="210" y1="210" x2="814" y2="814" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171C1F" />
+      <stop offset="45%" stop-color="#0D1012" />
+      <stop offset="100%" stop-color="#050708" />
+    </linearGradient>
+
+    <!-- 中心黑块阴影 -->
+    <filter id="tile-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#021A10" flood-opacity="0.52" />
+    </filter>
+
+    <!-- PyCharm 风格底部黄绿渐变装饰条 -->
+    <linearGradient id="accent-bar" x1="296" y1="696" x2="560" y2="696" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCF84A" />
+      <stop offset="55%" stop-color="#7EE85A" />
+      <stop offset="100%" stop-color="#21D789" />
+    </linearGradient>
+
+    <!-- 外框微弱高光描边 -->
+    <linearGradient id="outer-rim" x1="44" y1="44" x2="980" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#FCF84A" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.28" />
     </linearGradient>
   </defs>
-  <path d="M232 800 V264 L512 584 L792 264 V800"
-        fill="none" stroke="url(#mdr)" stroke-width="168"
-        stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 外层黄绿几何色块（裁剪为圆角方形） -->
+  <g clip-path="url(#outer-squircle)">
+    <rect x="44" y="44" width="936" height="936" fill="url(#bg-green)" />
+    <!-- 左下→右上明黄斜切几何面 -->
+    <polygon points="44,980 44,410 560,44 980,44 980,360 390,980" fill="url(#yellow-band)" />
+    <!-- 右上角明黄-青绿折面 -->
+    <polygon points="470,44 980,44 980,550 610,330" fill="url(#top-yellow)" />
+    <!-- 右下深绿几何阴影面，增强层次感 -->
+    <polygon points="980,460 980,980 420,980 680,620" fill="url(#deep-facet)" />
+    <!-- 左上亮绿斜切面 -->
+    <polygon points="44,44 480,44 260,440 44,320" fill="#1CD482" opacity="0.72" />
+  </g>
+
+  <!-- 外层柔和描边 -->
+  <rect
+    x="46"
+    y="46"
+    width="932"
+    height="932"
+    rx="218"
+    ry="218"
+    fill="none"
+    stroke="url(#outer-rim)"
+    stroke-width="4"
+  />
+
+  <!-- 中心黑色圆角方块（PyCharm 标志性黑底内框） -->
+  <g filter="url(#tile-shadow)">
+    <rect
+      x="198"
+      y="198"
+      width="628"
+      height="628"
+      rx="124"
+      ry="124"
+      fill="url(#inner-black)"
+    />
+    <rect
+      x="200"
+      y="200"
+      width="624"
+      height="624"
+      rx="122"
+      ry="122"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-opacity="0.1"
+      stroke-width="3"
+    />
+  </g>
+
+  <!-- 几何无衬线 "MD" 字母（纯路径绘制，光学居中） -->
+  <g fill="none" stroke="#F8FAFC" stroke-width="48" stroke-linecap="round" stroke-linejoin="round">
+    <!-- M -->
+    <path d="M292 580 V336 L390 468 L488 336 V580" />
+    <!-- D -->
+    <path d="M572 336 V580 H630 C694 580 732 532 732 458 C732 384 694 336 630 336 Z" />
+  </g>
+
+  <!-- 底部黄绿渐变横条（致敬 PyCharm 标志性下划线） -->
+  <rect x="268" y="676" width="256" height="44" rx="22" ry="22" fill="url(#accent-bar)" />
 </svg>

@@ -592,23 +592,149 @@ fn register_windows_file_associations(app: &tauri::AppHandle) -> Result<(), Stri
     Ok(())
 }
 
-/// .md 文件类型图标的原始字节（编译期内嵌，绿色版无需额外文件）。
-#[cfg(target_os = "windows")]
-const FILE_TYPE_ICON: &[u8] = include_bytes!("../icons/file-markdown.ico");
+// ---- 应用图标自定义：7 套内置高清预设 + 自定义 PNG，支持运行时切换窗口图标与 Windows .md 文件图标 ----
 
-/// 把内嵌的文件类型图标落到用户本地数据目录，返回可被注册表引用的路径。
+const PRESET_ICON_PYCHARM_PNG: &[u8] = include_bytes!("../icons/presets/pycharm.png");
+const PRESET_ICON_RIBBON_PNG: &[u8] = include_bytes!("../icons/presets/ribbon.png");
+const PRESET_ICON_ORIGAMI_PNG: &[u8] = include_bytes!("../icons/presets/origami.png");
+const PRESET_ICON_PRISM_PNG: &[u8] = include_bytes!("../icons/presets/prism.png");
+const PRESET_ICON_AURORA_PNG: &[u8] = include_bytes!("../icons/presets/aurora.png");
+const PRESET_ICON_AMBER_PNG: &[u8] = include_bytes!("../icons/presets/amber.png");
+const PRESET_ICON_SAKURA_PNG: &[u8] = include_bytes!("../icons/presets/sakura.png");
+
+#[cfg(target_os = "windows")]
+const PRESET_ICON_PYCHARM_ICO: &[u8] = include_bytes!("../icons/presets/pycharm.ico");
+#[cfg(target_os = "windows")]
+const PRESET_ICON_RIBBON_ICO: &[u8] = include_bytes!("../icons/presets/ribbon.ico");
+#[cfg(target_os = "windows")]
+const PRESET_ICON_ORIGAMI_ICO: &[u8] = include_bytes!("../icons/presets/origami.ico");
+#[cfg(target_os = "windows")]
+const PRESET_ICON_PRISM_ICO: &[u8] = include_bytes!("../icons/presets/prism.ico");
+#[cfg(target_os = "windows")]
+const PRESET_ICON_AURORA_ICO: &[u8] = include_bytes!("../icons/presets/aurora.ico");
+#[cfg(target_os = "windows")]
+const PRESET_ICON_AMBER_ICO: &[u8] = include_bytes!("../icons/presets/amber.ico");
+#[cfg(target_os = "windows")]
+const PRESET_ICON_SAKURA_ICO: &[u8] = include_bytes!("../icons/presets/sakura.ico");
+
+const APP_ICON_PREF_FILE: &str = "selected-app-icon";
+const CUSTOM_ICON_PNG_FILE: &str = "custom-app-icon.png";
+#[cfg(target_os = "windows")]
+const CUSTOM_ICON_ICO_FILE: &str = "custom-app-icon.ico";
+
+fn preset_icon_png(id: &str) -> Option<&'static [u8]> {
+    match id {
+        "pycharm" => Some(PRESET_ICON_PYCHARM_PNG),
+        "ribbon" => Some(PRESET_ICON_RIBBON_PNG),
+        "origami" => Some(PRESET_ICON_ORIGAMI_PNG),
+        "prism" => Some(PRESET_ICON_PRISM_PNG),
+        "aurora" => Some(PRESET_ICON_AURORA_PNG),
+        "amber" => Some(PRESET_ICON_AMBER_PNG),
+        "sakura" => Some(PRESET_ICON_SAKURA_PNG),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn preset_icon_ico(id: &str) -> Option<&'static [u8]> {
+    match id {
+        "pycharm" => Some(PRESET_ICON_PYCHARM_ICO),
+        "ribbon" => Some(PRESET_ICON_RIBBON_ICO),
+        "origami" => Some(PRESET_ICON_ORIGAMI_ICO),
+        "prism" => Some(PRESET_ICON_PRISM_ICO),
+        "aurora" => Some(PRESET_ICON_AURORA_ICO),
+        "amber" => Some(PRESET_ICON_AMBER_ICO),
+        "sakura" => Some(PRESET_ICON_SAKURA_ICO),
+        _ => None,
+    }
+}
+
+/// 将标准 PNG 字节包装为 Vista+ 支持的 256x256 高清 PNG-in-ICO 容器。
+#[cfg(target_os = "windows")]
+fn wrap_png_as_ico(png_bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let len = u32::try_from(png_bytes.len()).map_err(|_| "PNG file is too large".to_string())?;
+    let mut ico = Vec::with_capacity(22 + png_bytes.len());
+    // ICONDIR (6 bytes): reserved=0, type=1 (icon), count=1
+    ico.extend_from_slice(&[0, 0, 1, 0, 1, 0]);
+    // ICONDIRENTRY (16 bytes): width=0 (256), height=0 (256), colors=0, reserved=0,
+    // planes=1, bpp=32, bytes_in_res=len, image_offset=22
+    ico.extend_from_slice(&[0, 0, 0, 0, 1, 0, 32, 0]);
+    ico.extend_from_slice(&len.to_le_bytes());
+    ico.extend_from_slice(&22u32.to_le_bytes());
+    ico.extend_from_slice(png_bytes);
+    Ok(ico)
+}
+
+fn read_saved_icon_id(app: &tauri::AppHandle) -> String {
+    let Ok(dir) = app.path().app_local_data_dir() else {
+        return "pycharm".to_string();
+    };
+    let raw = std::fs::read_to_string(dir.join(APP_ICON_PREF_FILE))
+        .unwrap_or_else(|_| "pycharm".to_string());
+    let id = raw.trim().to_string();
+    if id == "custom" || preset_icon_png(&id).is_some() {
+        id
+    } else {
+        "pycharm".to_string()
+    }
+}
+
+fn load_active_icon_png(app: &tauri::AppHandle, id: &str) -> Option<Vec<u8>> {
+    if id == "custom" {
+        let dir = app.path().app_local_data_dir().ok()?;
+        if let Ok(bytes) = std::fs::read(dir.join(CUSTOM_ICON_PNG_FILE)) {
+            return Some(bytes);
+        }
+    }
+    preset_icon_png(id)
+        .or(Some(PRESET_ICON_PYCHARM_PNG))
+        .map(|b| b.to_vec())
+}
+
+#[cfg(target_os = "windows")]
+fn load_active_icon_ico(app: &tauri::AppHandle) -> Vec<u8> {
+    let id = read_saved_icon_id(app);
+    if id == "custom" {
+        if let Ok(dir) = app.path().app_local_data_dir() {
+            if let Ok(bytes) = std::fs::read(dir.join(CUSTOM_ICON_ICO_FILE)) {
+                return bytes;
+            }
+        }
+    }
+    preset_icon_ico(&id)
+        .unwrap_or(PRESET_ICON_PYCHARM_ICO)
+        .to_vec()
+}
+
+fn apply_window_icon_bytes(window: &tauri::WebviewWindow, png_bytes: &[u8]) -> Result<(), String> {
+    let img = tauri::image::Image::from_bytes(png_bytes)
+        .map_err(|e| format!("Invalid PNG icon: {}", e))?;
+    window
+        .set_icon(img)
+        .map_err(|e| format!("Failed to set window icon: {}", e))
+}
+
+fn restore_saved_app_icon(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
+    let id = read_saved_icon_id(app);
+    if let Some(png_bytes) = load_active_icon_png(app, &id) {
+        let _ = apply_window_icon_bytes(window, &png_bytes);
+    }
+}
+
+/// 把当前激活的文件类型图标落到用户本地数据目录，返回可被注册表引用的路径。
 /// 写入失败返回 None，调用方回退到 exe 图标。
 #[cfg(target_os = "windows")]
 fn markdown_file_icon_path(app: &tauri::AppHandle) -> Option<String> {
     let dir = app.path().app_local_data_dir().ok()?;
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join("file-markdown.ico");
-    // 内容不同才重写：升级版本换了图标后能自动更新
+    let active_ico = load_active_icon_ico(app);
+    // 内容不同才重写：升级版本或切换图标后能自动更新
     let needs_write = std::fs::read(&path)
-        .map(|existing| existing != FILE_TYPE_ICON)
+        .map(|existing| existing != active_ico)
         .unwrap_or(true);
     if needs_write {
-        std::fs::write(&path, FILE_TYPE_ICON).ok()?;
+        std::fs::write(&path, &active_ico).ok()?;
     }
     Some(path.to_string_lossy().to_string())
 }
@@ -623,12 +749,10 @@ fn reg_key_exists(key: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// 启动时刷新「已注册关联」的文件图标。
+/// 启动时或切换图标后刷新「已注册关联」的文件图标。
 ///
-/// 老版本只把 DefaultIcon 指向 exe 自带图标；升级到带专用图标的版本后，
-/// 用户不必重新点「注册文件关联」——这里检测到关联键存在就改写 DefaultIcon。
-/// 只更新已存在的键，不会主动创建关联；用版本+图标哈希做标记，每个版本
-/// 只执行一次（含 shell 图标缓存刷新）。
+/// 老版本只把 DefaultIcon 指向 exe 自带图标；升级到带专用图标的版本或用户在设置中
+/// 更换软件图标后，自动把已存在的 .md 关联 DefaultIcon 更新并通知 Explorer 刷新缓存。
 #[cfg(target_os = "windows")]
 fn refresh_file_association_icon(app: &tauri::AppHandle) {
     use std::collections::hash_map::DefaultHasher;
@@ -640,9 +764,10 @@ fn refresh_file_association_icon(app: &tauri::AppHandle) {
     let Ok(dir) = app.path().app_local_data_dir() else {
         return;
     };
+    let active_ico = load_active_icon_ico(app);
     let marker_path = dir.join("file-icon-version");
     let mut hasher = DefaultHasher::new();
-    FILE_TYPE_ICON.hash(&mut hasher);
+    active_ico.hash(&mut hasher);
     let marker = format!("{}:{:x}", env!("CARGO_PKG_VERSION"), hasher.finish());
     if std::fs::read_to_string(&marker_path).ok().as_deref() == Some(marker.as_str()) {
         return;
@@ -681,6 +806,75 @@ fn refresh_file_association_icon(app: &tauri::AppHandle) {
     }
     let _ = std::fs::write(&marker_path, &marker);
     notify_shell_assoc_changed();
+}
+
+#[tauri::command]
+fn get_app_icon(app: tauri::AppHandle) -> String {
+    read_saved_icon_id(&app)
+}
+
+#[tauri::command]
+fn set_app_icon(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    icon_id: String,
+) -> Result<(), String> {
+    let Some(png_bytes) = preset_icon_png(&icon_id) else {
+        return Err(format!("Unknown icon preset: {}", icon_id));
+    };
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| format!("Failed to locate app data dir: {}", e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create app data dir: {}", e))?;
+    std::fs::write(dir.join(APP_ICON_PREF_FILE), &icon_id)
+        .map_err(|e| format!("Failed to save icon preference: {}", e))?;
+
+    apply_window_icon_bytes(&window, png_bytes)?;
+
+    #[cfg(target_os = "windows")]
+    refresh_file_association_icon(&app);
+
+    Ok(())
+}
+
+#[tauri::command]
+fn set_custom_app_icon(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    file_path: String,
+) -> Result<(), String> {
+    let png_bytes =
+        std::fs::read(&file_path).map_err(|e| format!("Failed to read icon file: {}", e))?;
+    if png_bytes.len() < 8 || &png_bytes[..8] != b"\x89PNG\r\n\x1a\n" {
+        return Err("Only PNG images are supported for custom icons".to_string());
+    }
+
+    // 先验证可解析再落盘
+    apply_window_icon_bytes(&window, &png_bytes)?;
+
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| format!("Failed to locate app data dir: {}", e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create app data dir: {}", e))?;
+    std::fs::write(dir.join(CUSTOM_ICON_PNG_FILE), &png_bytes)
+        .map_err(|e| format!("Failed to save custom icon: {}", e))?;
+
+    #[cfg(target_os = "windows")]
+    {
+        let ico_bytes = wrap_png_as_ico(&png_bytes)?;
+        std::fs::write(dir.join(CUSTOM_ICON_ICO_FILE), &ico_bytes)
+            .map_err(|e| format!("Failed to save custom .ico: {}", e))?;
+    }
+
+    std::fs::write(dir.join(APP_ICON_PREF_FILE), "custom")
+        .map_err(|e| format!("Failed to save icon preference: {}", e))?;
+
+    #[cfg(target_os = "windows")]
+    refresh_file_association_icon(&app);
+
+    Ok(())
 }
 
 /// 文件关联注册命令（跨平台壳）。Windows 之外的平台返回不支持错误。
@@ -833,6 +1027,7 @@ pub fn run() {
             refresh_file_association_icon(app.handle());
 
             let window = app.get_webview_window("main").unwrap();
+            restore_saved_app_icon(app.handle(), &window);
             let store = app.store(STORAGE_FILE)?;
             if let Some(theme) = store.get(THEME_STORAGE_KEY) {
                 if theme.eq("light") {
@@ -856,6 +1051,9 @@ pub fn run() {
             initial_open_file,
             take_pending_open_files,
             register_file_associations,
+            get_app_icon,
+            set_app_icon,
+            set_custom_app_icon,
             set_theme_mode,
             set_effective_theme,
             check_pandoc,

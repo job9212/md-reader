@@ -120,6 +120,19 @@ const enUS = {
     associationSuccess:
       "File associations registered. If the context menu does not refresh immediately, reopen Explorer or restart once.",
     associationFailed: "Failed to register file associations",
+    appIcon: "App Icon",
+    appIconHint:
+      "Switch the window & taskbar icon anytime, and automatically refresh the high-res Windows .md file icon.",
+    appIconCustom: "Custom PNG",
+    appIconApplied: "Icon updated (desktop .md file icon refreshed)",
+    appIconFailed: "Failed to update icon",
+    iconPycharm: "Lime Geo",
+    iconRibbon: "Neon Ribbon",
+    iconOrigami: "Origami M",
+    iconPrism: "Carbon Prism",
+    iconAurora: "Aurora Book",
+    iconAmber: "Amber Nib",
+    iconSakura: "Sakura Gem",
     done: "Done",
   },
   export: {

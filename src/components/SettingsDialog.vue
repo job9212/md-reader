@@ -19,6 +19,13 @@ import {
   setCachedPandocRefDoc,
 } from "../composables/useExport";
 import ShortcutsDialog from "./ShortcutsDialog.vue";
+import iconPycharmImg from "../assets/icons/pycharm.png";
+import iconRibbonImg from "../assets/icons/ribbon.png";
+import iconOrigamiImg from "../assets/icons/origami.png";
+import iconPrismImg from "../assets/icons/prism.png";
+import iconAuroraImg from "../assets/icons/aurora.png";
+import iconAmberImg from "../assets/icons/amber.png";
+import iconSakuraImg from "../assets/icons/sakura.png";
 
 // 版本更新检查：走 GitHub Releases API（latest），不引入更新器。
 const RELEASE_API =
@@ -34,6 +41,70 @@ interface LatestRelease {
 }
 
 const { t } = useI18n();
+// 应用图标自定义（7 套内置高清预设 + 自定义 PNG）
+const appIconPresets = [
+  { id: "pycharm", labelKey: "settings.iconPycharm", src: iconPycharmImg },
+  { id: "ribbon", labelKey: "settings.iconRibbon", src: iconRibbonImg },
+  { id: "origami", labelKey: "settings.iconOrigami", src: iconOrigamiImg },
+  { id: "prism", labelKey: "settings.iconPrism", src: iconPrismImg },
+  { id: "aurora", labelKey: "settings.iconAurora", src: iconAuroraImg },
+  { id: "amber", labelKey: "settings.iconAmber", src: iconAmberImg },
+  { id: "sakura", labelKey: "settings.iconSakura", src: iconSakuraImg },
+] as const;
+const activeAppIcon = ref("pycharm");
+const iconBusy = ref(false);
+const iconStatus = ref<"" | "success" | "error">("");
+const iconMessage = ref("");
+
+async function loadActiveAppIcon() {
+  try {
+    activeAppIcon.value = await invoke<string>("get_app_icon");
+  } catch {
+    // 非 Tauri 预览环境忽略
+  }
+}
+
+async function selectAppIcon(iconId: string) {
+  if (iconBusy.value) return;
+  iconBusy.value = true;
+  iconStatus.value = "";
+  iconMessage.value = "";
+  try {
+    await invoke("set_app_icon", { iconId });
+    activeAppIcon.value = iconId;
+    iconStatus.value = "success";
+    iconMessage.value = t("settings.appIconApplied");
+  } catch (err) {
+    iconStatus.value = "error";
+    iconMessage.value = `${t("settings.appIconFailed")}: ${err instanceof Error ? err.message : String(err)}`;
+  } finally {
+    iconBusy.value = false;
+  }
+}
+
+async function pickCustomAppIcon() {
+  if (iconBusy.value) return;
+  const selected = await open({
+    multiple: false,
+    filters: [{ name: "PNG Image", extensions: ["png"] }],
+  });
+  if (typeof selected !== "string" || !selected) return;
+  iconBusy.value = true;
+  iconStatus.value = "";
+  iconMessage.value = "";
+  try {
+    await invoke("set_custom_app_icon", { filePath: selected });
+    activeAppIcon.value = "custom";
+    iconStatus.value = "success";
+    iconMessage.value = t("settings.appIconApplied");
+  } catch (err) {
+    iconStatus.value = "error";
+    iconMessage.value = `${t("settings.appIconFailed")}: ${err instanceof Error ? err.message : String(err)}`;
+  } finally {
+    iconBusy.value = false;
+  }
+}
+
 // 文件关联注册（Windows 绿色版手动触发，见后端 register_file_associations）
 const associationBusy = ref(false);
 const associationStatus = ref<"" | "success" | "error">("");
@@ -166,7 +237,10 @@ function clearPandocRefDoc() {
   setCachedPandocRefDoc(null);
 }
 
-onMounted(loadCurrentVersion);
+onMounted(() => {
+  void loadCurrentVersion();
+  void loadActiveAppIcon();
+});
 
 const props = defineProps<{ visible: boolean }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -671,6 +745,44 @@ async function registerAssociations() {
             <button v-if="pandocRefDoc" class="btn" @click="clearPandocRefDoc">
               {{ t("settings.clearTemplate") }}
             </button>
+          </div>
+        </div>
+
+        <div class="icon-section">
+          <div class="icon-section-head">
+            <div>
+              <div class="association-title">{{ t("settings.appIcon") }}</div>
+              <div class="association-hint">{{ t("settings.appIconHint") }}</div>
+            </div>
+            <button
+              class="btn"
+              :class="{ 'btn-active': activeAppIcon === 'custom' }"
+              :disabled="iconBusy"
+              @click="pickCustomAppIcon"
+            >
+              {{ t("settings.appIconCustom") }}
+            </button>
+          </div>
+          <div class="icon-grid">
+            <button
+              v-for="preset in appIconPresets"
+              :key="preset.id"
+              type="button"
+              class="icon-card"
+              :class="{ active: activeAppIcon === preset.id }"
+              :disabled="iconBusy"
+              @click="selectAppIcon(preset.id)"
+            >
+              <img :src="preset.src" :alt="t(preset.labelKey)" class="icon-thumb" />
+              <span class="icon-label">{{ t(preset.labelKey) }}</span>
+            </button>
+          </div>
+          <div
+            v-if="iconMessage"
+            class="association-status"
+            :class="iconStatus"
+          >
+            {{ iconMessage }}
           </div>
         </div>
 
@@ -1437,5 +1549,72 @@ select {
   background: var(--link);
   color: #fff;
   border-color: var(--link);
+}
+.btn.btn-active {
+  border-color: var(--link);
+  color: var(--link);
+  background: var(--bg-active);
+}
+.icon-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--shell-card-border);
+}
+.icon-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+.icon-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--shell-card-border-strong);
+  background: var(--shell-pill-bg);
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.icon-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--link) 45%, transparent);
+  background: var(--bg-btn-hover);
+}
+.icon-card.active {
+  color: var(--link);
+  border-color: var(--link);
+  background: var(--bg-active);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--link) 22%, transparent);
+}
+.icon-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.icon-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: contain;
+  display: block;
+}
+.icon-label {
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 </style>
