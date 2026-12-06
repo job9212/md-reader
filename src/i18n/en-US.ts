@@ -32,6 +32,7 @@ const enUS = {
     recentFiles: "Recent Files",
     clearRecent: "Clear List",
     openContainingFolder: "Open Containing Folder",
+    clickToCopyPath: "Click to copy file path",
   },
   toolbar: {
     new: "New",

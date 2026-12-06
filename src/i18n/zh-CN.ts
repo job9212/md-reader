@@ -34,6 +34,7 @@ const zhCN = {
     recentFiles: "最近文件",
     clearRecent: "清除列表",
     openContainingFolder: "打开文件所在文件夹",
+    clickToCopyPath: "点击复制文件路径",
   },
   // ---- 工具栏按钮 ----
   toolbar: {

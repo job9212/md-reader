@@ -80,13 +80,16 @@ function toggle(key: string) {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px 3px 8px;
+  margin: 1px 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--tree-row-color);
   user-select: none;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 .row:hover {
   background: var(--tree-row-hover-bg);

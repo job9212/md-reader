@@ -146,8 +146,8 @@ function collapseAll() {
   text-transform: uppercase;
   letter-spacing: 0.6px;
   color: var(--fg-muted);
-  padding: 4px 12px 8px;
-  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--shell-card-border);
   margin-bottom: 4px;
 }
 .toc-actions {
@@ -156,14 +156,15 @@ function collapseAll() {
   gap: 2px;
 }
 .toc-action {
-  padding: 0 4px;
+  padding: 0 5px;
   font-size: 12px;
-  line-height: 18px;
+  line-height: 20px;
   color: var(--fg-muted);
   background: transparent;
   border: none;
-  border-radius: 3px;
+  border-radius: 6px;
   cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 .toc-action:hover {
   color: var(--fg);
@@ -173,14 +174,16 @@ function collapseAll() {
   flex: 1 1 auto;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 2px 6px 6px;
   overflow-y: auto;
   min-height: 0;
 }
 .toc-item {
   display: flex;
   align-items: center;
-  padding: 3px 8px 3px 4px;
+  padding: 4px 8px 4px 6px;
+  margin-bottom: 1px;
+  border-radius: 8px;
   cursor: pointer;
   color: var(--toc-item-color);
   border-left: 2px solid transparent;

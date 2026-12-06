@@ -200,9 +200,12 @@ async function openInExplorer(path: string) {
   }
 }
 
+const filenameCopied = ref(false);
+let filenameCopiedTimer: number | null = null;
+
 /** 复制路径到剪贴板；非安全上下文降级为隐藏 textarea + execCommand。 */
-async function copyPath(path: string) {
-  if (!path) return;
+async function copyPath(path: string): Promise<boolean> {
+  if (!path) return false;
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(path);
@@ -217,9 +220,24 @@ async function copyPath(path: string) {
       document.body.removeChild(ta);
     }
     exportToast.value = t("tabs.copiedPath");
+    return true;
   } catch {
     exportToast.value = t("tabs.copyFailed");
+    return false;
   }
+}
+
+/** 点击顶部文件名区域：复制当前文件的完整路径并短暂显示已复制状态。 */
+async function handleFilenameClick() {
+  if (!currentFile.value) return;
+  const ok = await copyPath(currentFile.value);
+  if (!ok) return;
+  filenameCopied.value = true;
+  if (filenameCopiedTimer) window.clearTimeout(filenameCopiedTimer);
+  filenameCopiedTimer = window.setTimeout(() => {
+    filenameCopied.value = false;
+    filenameCopiedTimer = null;
+  }, 1800);
 }
 const dialogFileName = computed(() =>
   dialogTab.value ? basename(dialogTab.value.path) : ""
@@ -1275,6 +1293,7 @@ onUnmounted(() => {
   unlistenClose?.();
   if (headingTimer) clearTimeout(headingTimer);
   if (watchSyncTimer) window.clearTimeout(watchSyncTimer);
+  if (filenameCopiedTimer) window.clearTimeout(filenameCopiedTimer);
   void watcher.stop();
   window.removeEventListener("keydown", onKeydown);
   window.removeEventListener("wheel", onWheel);
@@ -1367,7 +1386,53 @@ watch(
       >
         ✕
       </button>
-      <div class="filename" :title="currentFile">{{ displayFileName }}</div>
+      <div class="filename-slot">
+        <button
+          type="button"
+          class="filename"
+          :class="{ clickable: hasActiveFile, copied: filenameCopied }"
+          :disabled="!hasActiveFile"
+          :title="
+            hasActiveFile
+              ? `${currentFile}\n${t('app.clickToCopyPath')}`
+              : t('app.noFile')
+          "
+          @click="handleFilenameClick"
+        >
+          <span class="filename-text">{{ displayFileName }}</span>
+          <span v-if="hasActiveFile" class="filename-icon" aria-hidden="true">
+            <svg
+              v-if="filenameCopied"
+              width="13"
+              height="13"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 8.5l3.2 3.2L13 4.8" />
+            </svg>
+            <svg
+              v-else
+              width="13"
+              height="13"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="5.5" y="5.5" width="8" height="8" rx="1.8" />
+              <path
+                d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"
+              />
+            </svg>
+          </span>
+        </button>
+      </div>
       <button
         class="btn"
         @click="toggleEditorMode"
@@ -1855,45 +1920,114 @@ watch(
   height: 100vh;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  background: var(--shell-canvas-bg);
 }
 .toolbar {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--shell-toolbar-border);
-  background: var(--shell-toolbar-bg);
+  padding: 6px 10px;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--shell-card-border);
+  background: var(--shell-surface);
+  box-shadow: var(--shell-float-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   user-select: none;
+  position: relative;
+  z-index: 10;
+}
+.filename-slot {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  margin: 0 4px;
 }
 .filename {
-  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 10px;
   font-size: 13px;
+  font-family: inherit;
   color: var(--shell-filename-color);
-  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: default;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s ease;
+}
+.filename.clickable {
+  background: var(--shell-pill-bg);
+  cursor: pointer;
+}
+.filename.clickable:hover {
+  background: var(--shell-pill-hover-bg);
+  border-color: color-mix(in srgb, var(--link) 28%, transparent);
+  color: var(--fg);
+}
+.filename.clickable:active {
+  transform: scale(0.99);
+}
+.filename.copied {
+  background: var(--shell-pill-copied-bg);
+  border-color: color-mix(in srgb, var(--mdr-success) 38%, transparent);
+  color: var(--mdr-success);
+}
+.filename-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin: 0 8px;
-  cursor: default;
+  white-space: nowrap;
+}
+.filename-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.55;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.filename.clickable:hover .filename-icon,
+.filename.copied .filename-icon {
+  opacity: 1;
 }
 .btn {
   font-size: 13px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--shell-card-border-strong);
   background: var(--bg-btn);
   color: var(--fg);
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
 }
-.btn:hover {
+.btn:hover:not(:disabled) {
   background: var(--bg-btn-hover);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0.5px);
 }
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 .btn.icon {
-  padding: 4px 8px;
+  padding: 5px 8px;
   font-size: 14px;
   line-height: 1;
 }
@@ -1905,17 +2039,19 @@ watch(
 .left,
 .right {
   flex: 0 0 auto;
-  background: var(--shell-sidebar-bg);
-  border-right: 1px solid var(--shell-sidebar-border);
+  background: var(--shell-surface-muted);
+  border: 1px solid var(--shell-card-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shell-float-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
   min-width: 160px;
   overflow: hidden;
 }
 .right {
-  background: var(--shell-right-bg);
-  border-right: none;
-  border-left: 1px solid var(--shell-sidebar-border);
+  background: var(--shell-surface-muted);
 }
 .panel-header {
   display: flex;
@@ -1926,7 +2062,7 @@ watch(
   text-transform: uppercase;
   letter-spacing: 0.6px;
   color: var(--shell-panel-header-color);
-  border-bottom: 1px solid var(--shell-panel-header-border);
+  border-bottom: 1px solid var(--shell-card-border);
 }
 .panel-error {
   padding: 8px 12px;
@@ -1937,6 +2073,7 @@ watch(
 .tree-scroll {
   flex: 1 1 auto;
   overflow: auto;
+  padding: 4px 0;
 }
 .empty-tip {
   padding: 16px 12px;
@@ -1949,19 +2086,35 @@ watch(
   color: var(--fg-muted);
 }
 .resizer {
-  flex: 0 0 4px;
+  flex: 0 0 8px;
   cursor: col-resize;
   background: transparent;
   position: relative;
 }
-.resizer:hover {
+.resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 36px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  transition: background-color 0.16s ease, height 0.16s ease;
+}
+.resizer:hover::after {
   background: var(--link);
-  opacity: 0.4;
+  height: 52px;
+  opacity: 0.55;
 }
 .viewer {
   flex: 1 1 auto;
   overflow: auto;
   background: var(--reader-bg, var(--bg));
+  border: 1px solid var(--shell-card-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shell-float-shadow);
   min-width: 0;
   position: relative;
 }
@@ -2000,7 +2153,7 @@ watch(
   max-width: 90%;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .recent-title {
   font-size: 12px;
@@ -2012,10 +2165,10 @@ watch(
 .recent-item {
   display: flex;
   flex-direction: column;
-  padding: 6px 10px;
-  border-radius: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
   cursor: pointer;
-  transition: background 0.1s;
+  transition: background 0.14s ease;
 }
 .recent-item:hover {
   background: var(--bg-active);
@@ -2034,13 +2187,14 @@ watch(
 .recent-clear {
   align-self: flex-start;
   margin-top: 6px;
-  padding: 4px 10px;
+  padding: 5px 12px;
   font-size: 12px;
   color: var(--fg-muted);
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  border: 1px solid var(--shell-card-border-strong);
+  border-radius: 8px;
   cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 .recent-clear:hover {
   color: var(--fg);
@@ -2048,25 +2202,31 @@ watch(
 }
 .panel-tabs {
   display: flex;
-  border-bottom: 1px solid var(--shell-sidebar-border);
-  background: var(--shell-sidebar-bg);
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--shell-card-border);
+  background: transparent;
 }
 .tab {
   flex: 1;
-  padding: 6px 0;
+  padding: 5px 0;
   font-size: 12px;
   background: transparent;
   color: var(--shell-tab-color);
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: 8px;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .tab:hover {
   color: var(--shell-tab-hover-color);
+  background: var(--shell-pill-bg);
 }
 .tab.active {
   color: var(--shell-tab-active-color);
-  border-bottom-color: var(--shell-tab-active-border);
+  background: var(--shell-surface-solid);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-weight: 500;
 }
 .panel-body {
   flex: 1 1 auto;
@@ -2082,13 +2242,15 @@ watch(
   position: absolute;
   top: 100%;
   right: 0;
-  margin-top: 4px;
-  background: var(--shell-export-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  margin-top: 8px;
+  background: var(--shell-surface);
+  border: 1px solid var(--shell-card-border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shell-float-shadow-lg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   min-width: 260px;
-  padding: 4px;
+  padding: 6px;
   z-index: 30;
 }
 .menu-item {
@@ -2100,10 +2262,11 @@ watch(
   padding: 8px 12px;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: 9px;
   color: var(--fg);
   cursor: pointer;
   text-align: left;
+  transition: background-color 0.14s ease;
 }
 .menu-item:hover:not(:disabled) {
   background: var(--shell-export-hover-bg);
@@ -2122,8 +2285,8 @@ watch(
 }
 .menu-divider {
   height: 1px;
-  background: var(--border);
-  margin: 4px 0;
+  background: var(--shell-card-border);
+  margin: 4px 6px;
 }
 .menu-overlay {
   position: fixed;
@@ -2135,13 +2298,15 @@ watch(
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 10px 20px;
-  background: rgba(35, 134, 54, 0.95);
+  padding: 9px 18px;
+  background: rgba(26, 127, 55, 0.92);
   color: #fff;
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   font-size: 13px;
   z-index: 40;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shell-float-shadow-lg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   cursor: pointer;
   max-width: 70%;
   white-space: nowrap;

@@ -187,11 +187,17 @@ function onCopyPath() {
 .tab-bar {
   flex: 0 0 auto;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
   overflow-x: auto;
   overflow-y: hidden;
-  background: var(--shell-sidebar-bg);
-  border-bottom: 1px solid var(--shell-toolbar-border);
+  background: var(--shell-surface-muted);
+  border: 1px solid var(--shell-card-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shell-float-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   scrollbar-width: thin;
 }
 .tab-bar.menu-open {
@@ -201,24 +207,32 @@ function onCopyPath() {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px 6px 12px;
-  max-width: 200px;
+  padding: 5px 8px 5px 12px;
+  max-width: 210px;
   font-size: 12px;
   color: var(--shell-tab-color);
   background: transparent;
-  border-right: 1px solid var(--shell-sidebar-border);
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .tab-item:hover {
   color: var(--shell-tab-hover-color);
+  background: var(--shell-pill-bg);
 }
 .tab-item.active {
   color: var(--shell-tab-active-color);
-  background: var(--bg);
-  border-bottom-color: var(--shell-tab-active-border);
+  background: var(--shell-surface-solid);
+  border-color: var(--shell-card-border-strong);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-weight: 500;
 }
 .name {
   overflow: hidden;
@@ -233,18 +247,19 @@ function onCopyPath() {
 }
 .close {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  line-height: 14px;
+  width: 17px;
+  height: 17px;
+  line-height: 15px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
   cursor: pointer;
   opacity: 0.6;
+  transition: opacity 0.14s ease, background-color 0.14s ease;
 }
 .close:hover {
   opacity: 1;
@@ -254,20 +269,24 @@ function onCopyPath() {
 .context-menu {
   position: fixed;
   z-index: 100;
-  min-width: 180px;
-  padding: 4px 0;
-  background: var(--bg-toolbar);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  min-width: 184px;
+  padding: 5px;
+  background: var(--shell-surface);
+  border: 1px solid var(--shell-card-border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shell-float-shadow-lg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   font-size: 13px;
 }
 .context-menu .menu-item {
-  padding: 6px 16px;
+  padding: 6px 12px;
+  border-radius: 7px;
   color: var(--fg);
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
+  transition: background-color 0.12s ease;
 }
 .context-menu .menu-item:hover {
   background: var(--bg-btn-hover);
@@ -279,8 +298,8 @@ function onCopyPath() {
 }
 .context-menu .menu-sep {
   height: 1px;
-  margin: 4px 0;
-  background: var(--border);
+  margin: 4px 6px;
+  background: var(--shell-card-border);
 }
 .context-menu-overlay {
   position: fixed;

@@ -50,6 +50,27 @@
   --shell-export-bg: var(--bg);
   --shell-export-hover-bg: var(--bg-btn-hover);
 
+  /* Floating-window aesthetic tokens (light) */
+  --shell-canvas-bg: #eef2f7;
+  --shell-surface: rgba(255, 255, 255, 0.92);
+  --shell-surface-solid: #ffffff;
+  --shell-surface-muted: rgba(248, 250, 252, 0.92);
+  --shell-card-border: rgba(15, 23, 42, 0.08);
+  --shell-card-border-strong: rgba(15, 23, 42, 0.13);
+  --shell-float-shadow:
+    0 4px 16px -2px rgba(15, 23, 42, 0.07),
+    0 1px 3px rgba(15, 23, 42, 0.05);
+  --shell-float-shadow-lg:
+    0 18px 44px -8px rgba(15, 23, 42, 0.2),
+    0 4px 12px rgba(15, 23, 42, 0.08);
+  --shell-pill-bg: rgba(15, 23, 42, 0.045);
+  --shell-pill-hover-bg: rgba(9, 105, 218, 0.09);
+  --shell-pill-copied-bg: rgba(26, 127, 55, 0.12);
+  --radius-panel: 14px;
+  --radius-control: 9px;
+  --radius-dialog: 16px;
+  --radius-pill: 999px;
+
   --tree-row-color: var(--fg);
   --tree-row-hover-bg: var(--bg-btn-hover);
   --tree-row-active-bg: var(--bg-active);
@@ -123,6 +144,23 @@
   --shell-tab-active-border: var(--mdr-accent-gold);
   --shell-export-bg: var(--mdr-paper);
   --shell-export-hover-bg: color-mix(in srgb, var(--mdr-accent-gold) 12%, transparent);
+
+  /* Floating-window aesthetic tokens (dark) */
+  --shell-canvas-bg: #080c12;
+  --shell-surface: rgba(20, 26, 36, 0.9);
+  --shell-surface-solid: #151c26;
+  --shell-surface-muted: rgba(15, 20, 28, 0.92);
+  --shell-card-border: rgba(255, 255, 255, 0.08);
+  --shell-card-border-strong: rgba(255, 255, 255, 0.14);
+  --shell-float-shadow:
+    0 6px 20px -4px rgba(0, 0, 0, 0.48),
+    0 1px 3px rgba(0, 0, 0, 0.32);
+  --shell-float-shadow-lg:
+    0 22px 54px -10px rgba(0, 0, 0, 0.65),
+    0 6px 16px rgba(0, 0, 0, 0.4);
+  --shell-pill-bg: rgba(255, 255, 255, 0.055);
+  --shell-pill-hover-bg: rgba(198, 155, 85, 0.16);
+  --shell-pill-copied-bg: rgba(106, 168, 120, 0.18);
 
   --tree-row-color: #d8dee9;
   --tree-row-hover-bg: var(--mdr-panel-soft);

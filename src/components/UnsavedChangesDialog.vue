@@ -52,7 +52,9 @@ const emit = defineEmits<{
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.42);
+  background: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -60,11 +62,13 @@ const emit = defineEmits<{
 }
 .dialog {
   width: min(520px, calc(100vw - 40px));
-  background: var(--bg);
+  background: var(--shell-surface);
   color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--shell-card-border-strong);
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--shell-float-shadow-lg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   padding: 22px 24px 18px;
 }
 .title {
@@ -94,11 +98,12 @@ const emit = defineEmits<{
 .btn {
   font-size: 13px;
   padding: 6px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--shell-card-border-strong);
   background: var(--bg-btn);
   color: var(--fg);
   cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.1s ease;
 }
 .btn:hover {
   background: var(--bg-btn-hover);

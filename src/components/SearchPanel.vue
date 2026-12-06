@@ -173,35 +173,37 @@ watch(
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--bg-toolbar);
+  background: transparent;
 }
 .header {
   display: flex;
   gap: 4px;
   padding: 8px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shell-card-border);
 }
 .input {
   flex: 1 1 auto;
-  padding: 4px 8px;
-  background: var(--bg);
+  padding: 5px 10px;
+  background: var(--shell-surface-solid);
   color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  border: 1px solid var(--shell-card-border-strong);
+  border-radius: 8px;
   outline: none;
   font-size: 13px;
+  transition: border-color 0.15s ease;
 }
 .input:focus {
   border-color: var(--link);
 }
 .ic {
   font-size: 12px;
-  padding: 3px 8px;
+  padding: 4px 8px;
   background: transparent;
   color: var(--fg);
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 .ic:hover {
   background: var(--bg-btn-hover);
@@ -214,7 +216,7 @@ watch(
   padding: 6px 12px;
   font-size: 12px;
   color: var(--fg-muted);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shell-card-border);
 }
 .status .error {
   color: #c00;
@@ -234,23 +236,26 @@ watch(
   padding: 4px 12px;
   color: var(--link);
   font-weight: 500;
-  background: var(--bg-toolbar);
+  background: var(--shell-surface-muted);
   position: sticky;
   top: 0;
   z-index: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--shell-card-border);
 }
 .item {
   display: flex;
   gap: 8px;
-  padding: 4px 12px 4px 20px;
+  margin: 1px 6px;
+  padding: 4px 10px 4px 14px;
+  border-radius: 7px;
   cursor: pointer;
   color: var(--fg);
   white-space: nowrap;
   overflow: hidden;
+  transition: background-color 0.12s ease;
 }
 .item:hover {
   background: var(--bg-btn-hover);

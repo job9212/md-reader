@@ -99,27 +99,30 @@ onMounted(() => {
 <style scoped>
 .find-bar {
   position: fixed;
-  top: 84px;
-  right: 24px;
+  top: 96px;
+  right: 26px;
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 6px;
-  background: var(--bg-toolbar);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 6px 8px;
+  background: var(--shell-surface);
+  border: 1px solid var(--shell-card-border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shell-float-shadow-lg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   z-index: 25;
 }
 .find-input {
   width: 200px;
-  padding: 4px 8px;
+  padding: 5px 10px;
   font-size: 13px;
-  background: var(--bg);
+  background: var(--shell-surface-solid);
   color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  border: 1px solid var(--shell-card-border-strong);
+  border-radius: 8px;
   outline: none;
+  transition: border-color 0.15s ease;
 }
 .find-input:focus {
   border-color: var(--link);
@@ -132,12 +135,13 @@ onMounted(() => {
 }
 .ic {
   font-size: 12px;
-  padding: 3px 7px;
+  padding: 4px 8px;
   background: transparent;
   color: var(--fg);
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 .ic:hover {
   background: var(--bg-btn-hover);
